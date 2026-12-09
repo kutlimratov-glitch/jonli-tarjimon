@@ -55,7 +55,9 @@ jobs:
           gradle-version: "8.14.3"
 
       - name: APK yig'ish
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
 
       - name: onnxruntime versiyalari mosligini tekshirish
         run: |
@@ -88,3 +90,12 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Jonli Tarjimon ${{ github.run_number }}
           files: out/*.apk
+
+      - name: Xato bo'lsa jurnalni Releases ga joylash
+        if: failure()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: log-${{ github.run_number }}
+          name: Yig'ish xatosi ${{ github.run_number }}
+          prerelease: true
+          files: build.log

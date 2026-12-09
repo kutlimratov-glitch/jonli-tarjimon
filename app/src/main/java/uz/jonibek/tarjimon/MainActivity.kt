@@ -39,9 +39,13 @@ class MainActivity : Activity(), BusListener {
 
     private val partnerLangs = Langs.all.filter { it.code != "uz" }
 
+    /** YouTube va boshqa ilovalardan ulashilgan havola: media tarjimasi yoqilgach shu ochiladi. */
+    private var pendingUrl: String? = null
+
     companion object {
         private const val REQ_PERMS = 1
         private const val REQ_MEDIA = 2
+        const val EXTRA_MEDIA_URL = "media_url"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,6 +69,9 @@ class MainActivity : Activity(), BusListener {
         btnDownload.setOnClickListener { onDownloadClick() }
         btnConversation.setOnClickListener { onConversationClick() }
         btnMedia.setOnClickListener { onMediaClick() }
+        findViewById<Button>(R.id.btnFile).setOnClickListener {
+            if (modelsReadyOrWarn()) startActivity(Intent(this, FilePlayerActivity::class.java))
+        }
         setupSelfButton()
 
         requestPermissionsIfNeeded()
@@ -73,6 +80,34 @@ class MainActivity : Activity(), BusListener {
         txtStatus.text = Bus.lastStatus
         onRunning(Bus.running)
         onPartnerLang(Bus.partnerLang)
+        handleMediaUrl(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleMediaUrl(intent)
+    }
+
+    /** Ulashilgan YouTube havolasi: media tarjimasini yoqamiz, keyin videoni ochamiz. */
+    private fun handleMediaUrl(i: Intent?) {
+        if (i == null) return
+        val url = i.getStringExtra(EXTRA_MEDIA_URL) ?: return
+        i.removeExtra(EXTRA_MEDIA_URL)
+        if (Bus.running == Mode.MEDIA) {
+            openUrl(url)
+            return
+        }
+        pendingUrl = url
+        Toast.makeText(this, "Ovozni tarjima qilish uchun ruxsat bering — keyin video ochiladi", Toast.LENGTH_LONG).show()
+        onMediaClick()
+    }
+
+    private fun openUrl(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            Toast.makeText(this, "Havolani ochib bo'lmadi", Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun onStart() {
@@ -247,6 +282,7 @@ class MainActivity : Activity(), BusListener {
         if (requestCode != REQ_MEDIA) return
         if (resultCode != RESULT_OK || data == null) {
             Toast.makeText(this, "Ruxsat berilmadi", Toast.LENGTH_SHORT).show()
+            pendingUrl = null
             return
         }
         val i = Intent(this, TranslatorService::class.java)
@@ -254,6 +290,11 @@ class MainActivity : Activity(), BusListener {
             .putExtra(TranslatorService.EXTRA_CODE, resultCode)
             .putExtra(TranslatorService.EXTRA_DATA, data)
         startForegroundService(i)
+        pendingUrl?.let { url ->
+            pendingUrl = null
+            // Xizmat ishga tushib olishi uchun biroz kutamiz
+            txtStatus.postDelayed({ openUrl(url) }, 1500)
+        }
     }
 
     private fun stopService() {

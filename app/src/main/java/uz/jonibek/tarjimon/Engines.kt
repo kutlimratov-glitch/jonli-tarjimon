@@ -12,6 +12,8 @@ object Engines {
         private set
     private var sttUz: SpeechEngine? = null
     private var loadedSize: String? = null
+    /** Asosiy aniqlovchi qaysi tilga qotirilgan ("" = avtomatik). */
+    private var sttLang: String = ""
 
     val threads: Int = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
 
@@ -21,12 +23,13 @@ object Engines {
         val size = Models.whisperSize(app)
         if (!Models.ready(app, size)) throw IllegalStateException("Avval modellarni yuklab oling")
         Models.copyAssets(app)
-        if (stt == null || loadedSize != size) {
+        if (stt == null || loadedSize != size || sttLang != "") {
             stt?.release(); stt = null
             sttUz?.release(); sttUz = null
             Bus.status("Nutqni aniqlash modeli ochilmoqda…")
             stt = SpeechEngine(Models.whisperDir(app, size), "", threads)
             loadedSize = size
+            sttLang = ""
         }
         if (mt == null) {
             Bus.status("Tarjima modeli ochilmoqda (biroz vaqt oladi)…")
@@ -35,6 +38,23 @@ object Engines {
         if (speaker == null) {
             Bus.status("Ovoz moduli tayyorlanmoqda…")
             speaker = Speaker(app)
+        }
+    }
+
+    /**
+     * Fayl tarjimasida: til aniqlangach, aniqlovchini shu tilga qotiramiz (kinoda til har gapda
+     * "sakrab" ketmasligi uchun). Xotirani tejash uchun eski aniqlovchi o'rniga ochiladi.
+     */
+    @Synchronized
+    fun lockLanguage(ctx: Context, lang: String): SpeechEngine {
+        val cur = stt
+        if (cur != null && sttLang == lang) return cur
+        val app = ctx.applicationContext
+        val size = loadedSize ?: Models.whisperSize(app)
+        stt?.release(); stt = null
+        Bus.status("Aniqlovchi ${Langs.name(lang)} tiliga sozlanmoqda…")
+        return SpeechEngine(Models.whisperDir(app, size), lang, threads).also {
+            stt = it; sttLang = lang; loadedSize = size
         }
     }
 
@@ -55,5 +75,6 @@ object Engines {
         mt?.close(); mt = null
         speaker?.release(); speaker = null
         loadedSize = null
+        sttLang = ""
     }
 }
