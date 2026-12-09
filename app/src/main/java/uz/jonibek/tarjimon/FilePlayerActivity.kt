@@ -331,7 +331,7 @@ class FilePlayerActivity : Activity() {
             } else txtOrig.visibility = View.GONE
             if (chkVoice.isChecked && video.isPlaying && c.startMs != lastSpokenStart && pos - c.startMs < 1500) {
                 lastSpokenStart = c.startMs
-                speak(c.uz)
+                speak(c.uz, c.female)
             }
         }
 
@@ -360,7 +360,7 @@ class FilePlayerActivity : Activity() {
         txtProgress.text = "${statusText}\nTayyor: ${(p * 100).toInt()}%$langInfo"
     }
 
-    private fun speak(text: String) {
+    private fun speak(text: String, female: Boolean?) {
         if (speakingBusy) return // oldingisi hali aytilyapti — orqada qolmaslik uchun o'tkazib yuboramiz
         val sp = Engines.speaker ?: return
         speakingBusy = true
@@ -368,7 +368,7 @@ class FilePlayerActivity : Activity() {
         speakExec.execute {
             try {
                 try { mp?.setVolume(0.25f, 0.25f) } catch (_: Exception) {}
-                sp.speak(text, "uz")
+                sp.speak(text, "uz", female)
             } catch (_: Throwable) {
             } finally {
                 try { mp?.setVolume(1f, 1f) } catch (_: Exception) {}

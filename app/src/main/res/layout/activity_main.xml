@@ -141,6 +141,13 @@
                 android:text="Boshqa ilovada o'ynayotgan ovozni o'zbekchaga o'girib, quloqchinga aytadi. Quloqchin tavsiya etiladi."
                 android:textColor="@color/text_muted" />
 
+            <CheckBox
+                android:id="@+id/chkOverlay"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Video ustida o'zbekcha subtitr (barcha ilovalarda)" />
+
             <Button
                 android:id="@+id/btnMedia"
                 android:layout_width="match_parent"
@@ -154,6 +161,13 @@
                 android:layout_marginTop="10dp"
                 android:text="Telefondagi kino, video yoki mp3: ilova ichida o'zbekcha subtitr (va ovoz) bilan o'ynatadi. YouTube'da esa videoni Ulashish → Jonli Tarjimon qiling."
                 android:textColor="@color/text_muted" />
+
+            <Button
+                android:id="@+id/btnYoutube"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="YouTube (ilova ichida, subtitr bilan)" />
 
             <Button
                 android:id="@+id/btnFile"

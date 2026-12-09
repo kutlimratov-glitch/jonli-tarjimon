@@ -402,7 +402,10 @@ class CallService : Service(), Signaling.Listener {
                 val bytes = ByteArray(buffer.data.remaining())
                 buffer.data.get(bytes)
                 val o = try { JSONObject(String(bytes, Charsets.UTF_8)) } catch (_: Exception) { return }
-                if (o.optString("t") == "say") translator?.receive(o.optString("o"), o.optString("l"))
+                if (o.optString("t") == "say") {
+                    val g = when (o.optString("g")) { "f" -> true; "m" -> false; else -> null }
+                    translator?.receive(o.optString("o"), o.optString("l"), g)
+                }
             }
         })
         dc = channel
@@ -417,11 +420,12 @@ class CallService : Service(), Signaling.Listener {
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "JonliTarjimon:call").apply { acquire(4 * 3600_000L) }
 
         val myLang = CallBus.myLang(this)
-        translator = CallTranslator(this, myLang, { text, lang ->
+        translator = CallTranslator(this, myLang, { text, lang, female ->
             h.post {
                 val d = dc ?: return@post
                 if (d.state() != DataChannel.State.OPEN) return@post
                 val o = JSONObject().put("t", "say").put("o", text).put("l", lang)
+                if (female != null) o.put("g", if (female) "f" else "m")
                 d.send(DataChannel.Buffer(ByteBuffer.wrap(o.toString().toByteArray(Charsets.UTF_8)), false))
             }
         }, { speaking -> h.post { onTranslatorSpeaking(speaking) } }).also { it.start() }

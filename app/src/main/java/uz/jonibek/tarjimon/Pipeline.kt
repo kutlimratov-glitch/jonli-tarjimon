@@ -204,7 +204,7 @@ class Pipeline(
 
         speaking = true
         try {
-            val ok = speaker.speak(translated, target)
+            val ok = speaker.speak(translated, target, VoicePitch.isFemale(seg.samples))
             Bus.status(if (ok) listeningText() else "Telefonda ${tgt.name} ovozi yo'q — faqat matn ko'rsatildi")
         } finally {
             speaking = false

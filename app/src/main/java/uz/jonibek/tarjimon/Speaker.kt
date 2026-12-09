@@ -45,8 +45,11 @@ class Speaker(ctx: Context) {
 
     val hasOfflineUzbek: Boolean get() = mms != null
 
-    /** Ovoz chiqqan bo'lsa true; bu til uchun ovoz yo'q bo'lsa false. */
-    fun speak(text: String, lang: String): Boolean {
+    /**
+     * Ovoz chiqqan bo'lsa true; bu til uchun ovoz yo'q bo'lsa false.
+     * female: true — ayol ovozi, false/null — erkak ovozi (o'zbekcha model asli erkak ovozi).
+     */
+    fun speak(text: String, lang: String, female: Boolean? = null): Boolean {
         if (text.isBlank()) return true
         val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(attrs)
@@ -55,10 +58,11 @@ class Speaker(ctx: Context) {
         try {
             val m = mms
             if (lang == "uz" && m != null) {
-                for (part in chunks(text)) play(m.synth(part), m.sampleRate)
+                val pitch = if (female == true) FEMALE_PITCH else 1.0f
+                for (part in chunks(text)) play(m.synth(part), m.sampleRate, pitch)
                 return true
             }
-            return systemSpeak(text, lang)
+            return systemSpeak(text, lang, female)
         } finally {
             audioManager.abandonAudioFocusRequest(focus)
         }
@@ -79,9 +83,17 @@ class Speaker(ctx: Context) {
         return out
     }
 
-    private fun systemSpeak(text: String, lang: String): Boolean {
+    private fun systemSpeak(text: String, lang: String, female: Boolean?): Boolean {
         val t = tts ?: return false
         if (!ttsReady) return false
+        // Tizim ovozining jinsi noma'lum — tonni ko'tarib/pasaytirib farqlaymiz
+        t.setPitch(
+            when (female) {
+                true -> 1.25f
+                false -> 0.8f
+                null -> 1.0f
+            }
+        )
         val r = t.setLanguage(Langs.locale(lang))
         if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) return false
         val latch = CountDownLatch(1)
@@ -104,7 +116,7 @@ class Speaker(ctx: Context) {
         return true
     }
 
-    private fun play(samples: FloatArray, sampleRate: Int) {
+    private fun play(samples: FloatArray, sampleRate: Int, pitch: Float = 1.0f) {
         if (samples.isEmpty()) return
         val track = AudioTrack.Builder()
             .setAudioAttributes(attrs)
@@ -120,6 +132,13 @@ class Speaker(ctx: Context) {
             .build()
         try {
             track.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
+            if (pitch != 1.0f) {
+                // Tezlik o'zgarmaydi, faqat ovoz toni ko'tariladi (ayol ovozi)
+                try {
+                    track.playbackParams = android.media.PlaybackParams().setPitch(pitch).setSpeed(1.0f)
+                } catch (_: Exception) {
+                }
+            }
             track.play()
             val endAt = System.currentTimeMillis() + samples.size * 1000L / sampleRate + 1500
             while (track.playbackHeadPosition < samples.size && System.currentTimeMillis() < endAt) {
@@ -129,6 +148,11 @@ class Speaker(ctx: Context) {
         } finally {
             track.release()
         }
+    }
+
+    companion object {
+        /** Erkak ovozidan ayol ovoziga: ton ~1.45 marta yuqori. */
+        const val FEMALE_PITCH = 1.45f
     }
 
     fun release() {

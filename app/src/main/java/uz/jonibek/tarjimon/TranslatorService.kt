@@ -112,6 +112,7 @@ class TranslatorService : Service() {
         }
         pipeline = Pipeline(applicationContext, mode, record).also { it.start() }
         Bus.running(mode)
+        if (mode == Mode.MEDIA) SubtitleOverlay.show(applicationContext)
     }
 
     @SuppressLint("MissingPermission")
@@ -130,7 +131,6 @@ class TranslatorService : Service() {
                 .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
                 .addMatchingUsage(AudioAttributes.USAGE_GAME)
                 .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
-                .excludeUid(Process.myUid())
                 .build()
             builder.setAudioPlaybackCaptureConfig(cfg)
         } else {
@@ -162,6 +162,7 @@ class TranslatorService : Service() {
     }
 
     private fun stopAll() {
+        SubtitleOverlay.hide()
         pipeline?.stop()
         pipeline = null
         projection?.stop()

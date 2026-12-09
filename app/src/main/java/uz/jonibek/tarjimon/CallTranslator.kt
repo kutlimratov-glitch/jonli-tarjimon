@@ -17,12 +17,13 @@ import kotlin.concurrent.thread
 class CallTranslator(
     private val ctx: Context,
     private val myLang: String,
-    private val send: (text: String, lang: String) -> Unit,
+    private val send: (text: String, lang: String, female: Boolean?) -> Unit,
     /** Ovozli tarjima aytilayotganda true — mikrofon va asl ovoz vaqtincha o'chiriladi. */
     private val onSpeaking: (Boolean) -> Unit,
 ) {
     private val micQueue = LinkedBlockingDeque<FloatArray>()
-    private val inQueue = LinkedBlockingDeque<Pair<String, String>>()
+    private class Incoming(val text: String, val lang: String, val female: Boolean?)
+    private val inQueue = LinkedBlockingDeque<Incoming>()
     @Volatile private var running = true
     @Volatile private var ready = false
     @Volatile var speaking = false
@@ -49,8 +50,8 @@ class CallTranslator(
     }
 
     /** Suhbatdoshdan kelgan matn. */
-    fun receive(text: String, lang: String) {
-        inQueue.offerLast(text to lang)
+    fun receive(text: String, lang: String, female: Boolean?) {
+        inQueue.offerLast(Incoming(text, lang, female))
     }
 
     private fun micLoop() {
@@ -123,14 +124,16 @@ class CallTranslator(
         var text = stt.recognize(samples).first
         if (TextFilter.isJunk(text)) return
         if (myLang == "uz" && Translit.hasCyrillic(text)) text = Translit.cyrillicToLatin(text)
-        send(text, myLang)
+        send(text, myLang, VoicePitch.isFemale(samples))
         CallBus.line(CallLine(true, text, myLang, ""))
     }
 
     private fun inLoop() {
         try {
             while (running) {
-                val (text, lang) = inQueue.poll(300, TimeUnit.MILLISECONDS) ?: continue
+                val msg = inQueue.poll(300, TimeUnit.MILLISECONDS) ?: continue
+                val text = msg.text
+                val lang = msg.lang
                 // Modellar hali ochilmagan bo'lsa kutamiz
                 while (running && !ready) Thread.sleep(200)
                 if (!running) break
@@ -140,18 +143,18 @@ class CallTranslator(
                 val translated = if (lang == myLang || src == null || tgt == null) "" else
                     try { mt.translate(text, src.nllb, tgt.nllb) } catch (e: Throwable) { "" }
                 CallBus.line(CallLine(false, text, lang, translated))
-                if (translated.isNotBlank()) speak(translated)
+                if (translated.isNotBlank()) speak(translated, msg.female)
             }
         } catch (_: InterruptedException) {
         }
     }
 
-    private fun speak(text: String) {
+    private fun speak(text: String, female: Boolean?) {
         val sp = Engines.speaker ?: return
         speaking = true
         onSpeaking(true)
         try {
-            sp.speak(text, myLang)
+            sp.speak(text, myLang, female)
         } catch (_: Throwable) {
         } finally {
             // Aks-sado mikrofonga tushmasligi uchun biroz kutamiz

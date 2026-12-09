@@ -196,7 +196,7 @@ class FileTranscriber(
         val src = Langs.byCode(lang) ?: return
         if (lang == "uz" && Translit.hasCyrillic(text)) text = Translit.cyrillicToLatin(text)
         val uz = if (lang == "uz") text else mt.translate(text, src.nllb, "uzn_Latn")
-        store.add(Cue(s, e, lang, text, uz))
+        store.add(Cue(s, e, lang, text, uz, VoicePitch.isFemale(samples)))
     }
 
     private val junkMarkers = listOf(

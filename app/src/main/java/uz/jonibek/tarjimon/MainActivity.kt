@@ -69,6 +69,16 @@ class MainActivity : Activity(), BusListener {
         btnDownload.setOnClickListener { onDownloadClick() }
         btnConversation.setOnClickListener { onConversationClick() }
         btnMedia.setOnClickListener { onMediaClick() }
+        val chkOverlay = findViewById<android.widget.CheckBox>(R.id.chkOverlay)
+        chkOverlay.isChecked = SubtitleOverlay.enabled(this)
+        chkOverlay.setOnCheckedChangeListener { _, on ->
+            Models.prefs(this).edit().putBoolean("overlay", on).apply()
+            if (on) ensureOverlayPermission()
+            else SubtitleOverlay.hide()
+        }
+        findViewById<Button>(R.id.btnYoutube).setOnClickListener {
+            if (modelsReadyOrWarn()) startActivity(Intent(this, YouTubeActivity::class.java))
+        }
         findViewById<Button>(R.id.btnCallScreen).setOnClickListener {
             startActivity(Intent(this, CallActivity::class.java))
         }
@@ -281,6 +291,10 @@ class MainActivity : Activity(), BusListener {
         }
         if (!hasMic()) { requestPermissionsIfNeeded(); return }
         if (!modelsReadyOrWarn()) return
+        if (SubtitleOverlay.enabled(this) && !SubtitleOverlay.canShow(this)) {
+            ensureOverlayPermission()
+            return
+        }
         val mpm = getSystemService(MediaProjectionManager::class.java)
         startActivityForResult(mpm.createScreenCaptureIntent(), REQ_MEDIA)
     }
@@ -305,6 +319,21 @@ class MainActivity : Activity(), BusListener {
             // Xizmat ishga tushib olishi uchun biroz kutamiz
             txtStatus.postDelayed({ openUrl(url) }, 1500)
         }
+    }
+
+    /** "Boshqa ilovalar ustida ko'rsatish" ruxsati (suzuvchi subtitr uchun). */
+    private fun ensureOverlayPermission(): Boolean {
+        if (SubtitleOverlay.canShow(this)) return true
+        Toast.makeText(
+            this,
+            "Subtitr boshqa ilovalar ustida chiqishi uchun keyingi oynada Jonli Tarjimon'ga ruxsat bering, so'ng orqaga qayting",
+            Toast.LENGTH_LONG
+        ).show()
+        try {
+            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName")))
+        } catch (_: Exception) {
+        }
+        return false
     }
 
     private fun stopService() {

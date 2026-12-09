@@ -7,7 +7,11 @@ import java.io.File
 import java.security.MessageDigest
 
 /** Bitta subtitr: vaqt (ms), asl matn, o'zbekcha tarjima. */
-data class Cue(val startMs: Long, val endMs: Long, val lang: String, val original: String, val uz: String)
+data class Cue(
+    val startMs: Long, val endMs: Long, val lang: String, val original: String, val uz: String,
+    /** true = ayol, false = erkak, null = noma'lum */
+    val female: Boolean? = null,
+)
 
 /**
  * Fayl uchun tayyorlangan subtitrlar va qaysi qismlari ishlanganini saqlaydi.
@@ -107,8 +111,10 @@ class SubStore(ctx: Context, key: String, var durationMs: Long) {
             o.put("ranges", rs)
             val cs = JSONArray()
             cues.forEach {
-                cs.put(JSONObject().put("s", it.startMs).put("e", it.endMs).put("l", it.lang)
-                    .put("o", it.original).put("u", it.uz))
+                val jo = JSONObject().put("s", it.startMs).put("e", it.endMs).put("l", it.lang)
+                    .put("o", it.original).put("u", it.uz)
+                if (it.female != null) jo.put("g", if (it.female) "f" else "m")
+                cs.put(jo)
             }
             o.put("cues", cs)
             val tmp = File(file.path + ".tmp")
@@ -132,7 +138,8 @@ class SubStore(ctx: Context, key: String, var durationMs: Long) {
             val cs = o.optJSONArray("cues") ?: JSONArray()
             for (i in 0 until cs.length()) {
                 val c = cs.getJSONObject(i)
-                cues.add(Cue(c.getLong("s"), c.getLong("e"), c.optString("l"), c.optString("o"), c.optString("u")))
+                val g = when (c.optString("g")) { "f" -> true; "m" -> false; else -> null }
+                cues.add(Cue(c.getLong("s"), c.getLong("e"), c.optString("l"), c.optString("o"), c.optString("u"), g))
             }
             cues.sortBy { it.startMs }
         } catch (_: Exception) {
