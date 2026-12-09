@@ -1,0 +1,9 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+app/libs/*.aar
+app/src/main/assets/silero_vad.onnx
+app/src/main/assets/tts_uz/
