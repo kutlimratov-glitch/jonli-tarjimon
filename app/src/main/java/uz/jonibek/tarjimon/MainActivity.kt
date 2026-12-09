@@ -69,6 +69,13 @@ class MainActivity : Activity(), BusListener {
         btnDownload.setOnClickListener { onDownloadClick() }
         btnConversation.setOnClickListener { onConversationClick() }
         btnMedia.setOnClickListener { onMediaClick() }
+        findViewById<Button>(R.id.btnCallScreen).setOnClickListener {
+            startActivity(Intent(this, CallActivity::class.java))
+        }
+        // Qo'ng'iroqlarni qabul qilish yoqilgan bo'lsa — ilova ochilganda xizmatni tiklaymiz
+        if (Models.prefs(this).getBoolean("call_online", false) && hasMic()) {
+            CallService.send(this, CallService.ACTION_ONLINE)
+        }
         findViewById<Button>(R.id.btnUpdate).setOnClickListener { Updater.check(this, silent = false) }
         findViewById<TextView>(R.id.txtVersion).text = "Versiya: ${Updater.currentVersion(this)}"
         if (savedInstanceState == null) Updater.check(this, silent = true)

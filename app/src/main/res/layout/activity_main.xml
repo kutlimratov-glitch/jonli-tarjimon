@@ -103,6 +103,13 @@
                 android:text="Suhbat tarjimasini boshlash" />
 
             <Button
+                android:id="@+id/btnCallScreen"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Tarjimali qo'ng'iroq (internet orqali)" />
+
+            <Button
                 android:id="@+id/btnSelf"
                 android:layout_width="match_parent"
                 android:layout_height="72dp"

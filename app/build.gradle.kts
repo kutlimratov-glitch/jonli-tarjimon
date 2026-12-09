@@ -71,4 +71,7 @@ dependencies {
     // Versiya sherpa-onnx ichidagi onnxruntime (1.17.1) bilan bir xil bo'lishi SHART,
     // aks holda "cannot locate symbol OrtGetApiBase" xatosi chiqadi.
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.17.1")
+    // Ilova ichidagi internet qo'ng'iroq (ovoz) va ulanish serveri bilan aloqa
+    implementation("io.github.webrtc-sdk:android:125.6422.07")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }
