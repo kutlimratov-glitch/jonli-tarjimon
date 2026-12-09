@@ -57,6 +57,20 @@ jobs:
       - name: APK yig'ish
         run: gradle assembleRelease --no-daemon --stacktrace
 
+      - name: onnxruntime versiyalari mosligini tekshirish
+        run: |
+          set -e
+          rm -rf /tmp/apk && mkdir /tmp/apk
+          unzip -q -o app/build/outputs/apk/release/*.apk 'lib/*' -d /tmp/apk
+          cd /tmp/apk/lib/arm64-v8a
+          have=$(readelf -W --dyn-syms libonnxruntime.so | grep -oE 'OrtGetApiBase@@VERS_[0-9.]+' | sed 's/.*@@//')
+          echo "libonnxruntime.so beradi: $have"
+          for f in libsherpa-onnx-jni.so libonnxruntime4j_jni.so; do
+            need=$(readelf -W --dyn-syms $f | grep -oE 'OrtGetApiBase@VERS_[0-9.]+' | sed 's/.*@//')
+            echo "$f kutadi: $need"
+            [ "$need" = "$have" ] || { echo "XATO: $f uchun onnxruntime versiyasi mos emas"; exit 1; }
+          done
+
       - name: APK nomini o'zgartirish
         run: |
           mkdir -p out

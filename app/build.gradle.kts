@@ -13,15 +13,25 @@ android {
         applicationId = "uz.jonibek.tarjimon"
         minSdk = 29          // Android 10: boshqa ilovalar ovozini ushlash shu versiyadan boshlanadi
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
         ndk { abiFilters += "arm64-v8a" }
+    }
+
+    // Doimiy imzo: yangi versiyalar eskisining ustiga o'rnatiladi, yuklangan modellar saqlanib qoladi
+    signingConfigs {
+        create("tarjimon") {
+            storeFile = file("tarjimon.jks")
+            storePassword = "tarjimon123"
+            keyAlias = "tarjimon"
+            keyPassword = "tarjimon123"
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("tarjimon")
         }
     }
 
@@ -55,6 +65,8 @@ kotlin {
 dependencies {
     // Nutqni aniqlash va ovoz faolligini aniqlash (Whisper + Silero VAD)
     implementation(files("libs/sherpa-onnx.aar"))
-    // Tarjima (NLLB) va o'zbekcha ovoz (MMS) modellarini ishga tushirish
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.27.0")
+    // Tarjima (NLLB) va o'zbekcha ovoz (MMS) modellarini ishga tushirish.
+    // Versiya sherpa-onnx ichidagi onnxruntime (1.17.1) bilan bir xil bo'lishi SHART,
+    // aks holda "cannot locate symbol OrtGetApiBase" xatosi chiqadi.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.17.1")
 }
