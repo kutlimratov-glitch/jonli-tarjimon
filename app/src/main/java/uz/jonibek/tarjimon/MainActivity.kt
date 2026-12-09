@@ -69,6 +69,9 @@ class MainActivity : Activity(), BusListener {
         btnDownload.setOnClickListener { onDownloadClick() }
         btnConversation.setOnClickListener { onConversationClick() }
         btnMedia.setOnClickListener { onMediaClick() }
+        findViewById<Button>(R.id.btnUpdate).setOnClickListener { Updater.check(this, silent = false) }
+        findViewById<TextView>(R.id.txtVersion).text = "Versiya: ${Updater.currentVersion(this)}"
+        if (savedInstanceState == null) Updater.check(this, silent = true)
         findViewById<Button>(R.id.btnFile).setOnClickListener {
             if (modelsReadyOrWarn()) startActivity(Intent(this, FilePlayerActivity::class.java))
         }

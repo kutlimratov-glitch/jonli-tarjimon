@@ -57,7 +57,7 @@ jobs:
       - name: APK yig'ish
         run: |
           set -o pipefail
-          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+          gradle assembleRelease --no-daemon --stacktrace -PbuildNumber=${{ github.run_number }} 2>&1 | tee build.log
 
       - name: onnxruntime versiyalari mosligini tekshirish
         run: |
@@ -89,6 +89,7 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: Jonli Tarjimon ${{ github.run_number }}
+          body: ${{ github.event.head_commit.message }}
           files: out/*.apk
 
       - name: Xato bo'lsa jurnalni Releases ga joylash

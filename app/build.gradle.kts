@@ -13,8 +13,10 @@ android {
         applicationId = "uz.jonibek.tarjimon"
         minSdk = 29          // Android 10: boshqa ilovalar ovozini ushlash shu versiyadan boshlanadi
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3"
+        // GitHub Actions'da yig'ish raqami (build-N) versiya bo'ladi — ilova yangilanishni shu orqali taniydi
+        val buildNo = (project.findProperty("buildNumber") as String?)?.toIntOrNull() ?: 1
+        versionCode = buildNo
+        versionName = "0.$buildNo"
         ndk { abiFilters += "arm64-v8a" }
     }
 
