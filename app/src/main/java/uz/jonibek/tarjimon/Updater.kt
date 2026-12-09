@@ -35,39 +35,69 @@ object Updater {
 
     /** Fon oqimida tekshiradi. silent=true bo'lsa "yangilanish yo'q" haqida aytmaydi. */
     fun check(activity: Activity, silent: Boolean) {
+        val cur = currentVersion(activity)
         thread(name = "yangilanish") {
-            val r = try { latest() } catch (e: Exception) { null }
+            var err: String? = null
+            val r = try { latest(cur) } catch (e: Exception) { err = e.message ?: e.javaClass.simpleName; null }
             activity.runOnUiThread {
                 if (activity.isFinishing) return@runOnUiThread
                 when {
-                    r == null -> if (!silent) toast(activity, "Yangilanishni tekshirib bo'lmadi (internet?)")
-                    r.number <= currentVersion(activity) ->
-                        if (!silent) toast(activity, "Sizda eng yangi versiya o'rnatilgan")
+                    r == null -> if (!silent) toast(activity, "Yangilanishni tekshirib bo'lmadi: $err")
+                    r.number <= cur -> if (!silent) toast(activity, "Sizda eng yangi versiya o'rnatilgan ($cur)")
                     else -> offer(activity, r)
                 }
             }
         }
     }
 
-    private fun latest(): Release? {
-        val c = URL(API).openConnection() as HttpURLConnection
+    /** Uch usul: GitHub sahifasi yo'naltirishi, GitHub API, to'g'ridan-to'g'ri fayl manzillarini tekshirish. */
+    private fun latest(cur: Int): Release {
+        val errors = ArrayList<String>()
+        try { viaRedirect()?.let { return it } } catch (e: Exception) { errors.add("1: ${e.message}") }
+        try { viaApi()?.let { return it } } catch (e: Exception) { errors.add("2: ${e.message}") }
+        try { return viaProbe(cur) } catch (e: Exception) { errors.add("3: ${e.message}") }
+        throw java.io.IOException(errors.joinToString("; "))
+    }
+
+    private fun conn(url: String): HttpURLConnection {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.instanceFollowRedirects = false
         c.connectTimeout = 10_000
         c.readTimeout = 15_000
+        c.setRequestProperty("User-Agent", "JonliTarjimon-Android")
+        return c
+    }
+
+    private fun apkUrl(n: Int) = "https://github.com/$REPO/releases/download/build-$n/JonliTarjimon-$n.apk"
+
+    /** github.com/.../releases/latest -> .../releases/tag/build-N */
+    private fun viaRedirect(): Release? {
+        val c = conn("https://github.com/$REPO/releases/latest")
+        try {
+            val code = c.responseCode
+            if (code !in 300..399) throw IllegalStateException("javob $code")
+            val loc = c.getHeaderField("Location") ?: return null
+            val n = Regex("build-(\\d+)").find(loc)?.groupValues?.get(1)?.toIntOrNull() ?: return null
+            return Release(n, apkUrl(n), "", 0)
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    private fun viaApi(): Release? {
+        val c = conn(API)
         c.setRequestProperty("Accept", "application/vnd.github+json")
         try {
-            if (c.responseCode != 200) return null
+            val code = c.responseCode
+            if (code != 200) throw IllegalStateException("javob $code")
             val o = JSONObject(c.inputStream.bufferedReader().readText())
             val num = o.optString("tag_name").removePrefix("build-").toIntOrNull() ?: return null
             val assets = o.optJSONArray("assets") ?: return null
             for (i in 0 until assets.length()) {
                 val a = assets.getJSONObject(i)
                 if (a.optString("name").endsWith(".apk")) {
-                    return Release(
-                        num,
-                        a.getString("browser_download_url"),
-                        o.optString("body").trim(),
-                        a.optLong("size") / (1024 * 1024),
-                    )
+                    return Release(num, a.getString("browser_download_url"), o.optString("body").trim(),
+                        a.optLong("size") / (1024 * 1024))
                 }
             }
             return null
@@ -76,9 +106,26 @@ object Updater {
         }
     }
 
+    /** Keyingi raqamli fayllar bormi — to'g'ridan-to'g'ri tekshiramiz. */
+    private fun viaProbe(cur: Int): Release {
+        var best = cur
+        for (n in cur + 1..cur + 8) {
+            val c = conn(apkUrl(n))
+            c.requestMethod = "HEAD"
+            try {
+                val code = c.responseCode
+                if (code in 200..399) best = n
+            } finally {
+                c.disconnect()
+            }
+        }
+        return Release(best, apkUrl(best), "", 0)
+    }
+
     private fun offer(a: Activity, r: Release) {
         val msg = buildString {
-            append("Yangi versiya: ${r.number} (sizda: ${currentVersion(a)})\nHajmi: ~${r.sizeMb} MB")
+            append("Yangi versiya: ${r.number} (sizda: ${currentVersion(a)})")
+            if (r.sizeMb > 0) append("\nHajmi: ~${r.sizeMb} MB") else append("\nHajmi: ~130 MB")
             if (r.notes.isNotEmpty()) append("\n\nNimalar o'zgardi:\n").append(r.notes)
             append("\n\nYuklangan modellar saqlanib qoladi.")
         }
@@ -142,6 +189,7 @@ object Updater {
             c.instanceFollowRedirects = false
             c.connectTimeout = 15_000
             c.readTimeout = 30_000
+            c.setRequestProperty("User-Agent", "JonliTarjimon-Android")
             val code = c.responseCode
             if (code in 300..399) {
                 u = c.getHeaderField("Location") ?: throw IllegalStateException("yo'naltirish xatosi")
