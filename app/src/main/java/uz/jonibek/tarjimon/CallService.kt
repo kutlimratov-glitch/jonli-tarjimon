@@ -106,7 +106,7 @@ class CallService : Service(), Signaling.Listener {
         val needMic = action == ACTION_CALL || action == ACTION_ACCEPT || pc != null
         goForeground(needMic)
         h.post { handleAction(action, number) }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     private fun goForeground(mic: Boolean) {
@@ -144,6 +144,16 @@ class CallService : Service(), Signaling.Listener {
             .setContentText(text)
             .setOngoing(true)
             .setContentIntent(openCallScreen())
+            .addAction(
+                Notification.Action.Builder(
+                    android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_stat),
+                    "O'chirish",
+                    PendingIntent.getService(
+                        this, 3, Intent(this, CallService::class.java).setAction(ACTION_OFFLINE),
+                        PendingIntent.FLAG_IMMUTABLE
+                    )
+                ).build()
+            )
         if (p == CallPhase.INCOMING) {
             b.setCategory(Notification.CATEGORY_CALL)
             b.setFullScreenIntent(openCallScreen(), true)
@@ -166,6 +176,7 @@ class CallService : Service(), Signaling.Listener {
         when (action) {
             ACTION_ONLINE -> ensureOnline()
             ACTION_OFFLINE -> {
+                Models.prefs(this).edit().putBoolean("call_online", false).apply()
                 endCall(null, "")
                 signaling?.close(); signaling = null
                 CallBus.state(CallPhase.OFFLINE, null, "Qo'ng'iroqlar o'chirilgan")

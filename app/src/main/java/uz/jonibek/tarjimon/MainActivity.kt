@@ -86,6 +86,7 @@ class MainActivity : Activity(), BusListener {
         if (Models.prefs(this).getBoolean("call_online", false) && hasMic()) {
             CallService.send(this, CallService.ACTION_ONLINE)
         }
+        findViewById<Button>(R.id.btnExit).setOnClickListener { AppExit.exitAll(this) }
         findViewById<Button>(R.id.btnUpdate).setOnClickListener { Updater.check(this, silent = false) }
         findViewById<TextView>(R.id.txtVersion).text = "Versiya: ${Updater.currentVersion(this)}"
         if (savedInstanceState == null) Updater.check(this, silent = true)
@@ -319,6 +320,19 @@ class MainActivity : Activity(), BusListener {
             // Xizmat ishga tushib olishi uchun biroz kutamiz
             txtStatus.postDelayed({ openUrl(url) }, 1500)
         }
+    }
+
+    override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
+        menu.add(0, 1, 0, "Chiqish").setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: android.view.MenuItem): Boolean {
+        if (item.itemId == 1) {
+            AppExit.exitAll(this)
+            return true
+        }
+        return super.onOptionsItemSelected(item)
     }
 
     /** "Boshqa ilovalar ustida ko'rsatish" ruxsati (suzuvchi subtitr uchun). */

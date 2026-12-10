@@ -165,6 +165,8 @@ class YouTubeActivity : Activity(), BusListener {
     }
 
     override fun onPause() {
+        // Ilovadan chiqilganda video ovozi to'xtasin (aks holda orqada gapirib turadi)
+        web.onPause()
         Bus.remove(this)
         SubtitleOverlay.suppressed = false
         super.onPause()

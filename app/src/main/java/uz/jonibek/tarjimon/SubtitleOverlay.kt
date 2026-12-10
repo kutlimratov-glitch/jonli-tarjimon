@@ -57,8 +57,26 @@ object SubtitleOverlay : BusListener {
                 gravity = Gravity.CENTER
                 maxLines = 4
             }
+            val close = TextView(app).apply {
+                text = "✕  to'xtatish"
+                setTextColor(Color.argb(200, 255, 255, 255))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                gravity = Gravity.END
+                setOnClickListener {
+                    // Media tarjimasini butunlay to'xtatadi
+                    try {
+                        app.startService(
+                            android.content.Intent(app, TranslatorService::class.java)
+                                .setAction(TranslatorService.ACTION_STOP)
+                        )
+                    } catch (_: Exception) {
+                    }
+                    hide()
+                }
+            }
             val box = LinearLayout(app).apply {
                 orientation = LinearLayout.VERTICAL
+                addView(close)
                 setPadding((12 * dp).toInt(), (6 * dp).toInt(), (12 * dp).toInt(), (6 * dp).toInt())
                 background = GradientDrawable().apply {
                     setColor(Color.argb(190, 0, 0, 0))
